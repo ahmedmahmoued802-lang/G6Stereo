@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>G6 Stereo - Prof. Ahmed Eltaher Mekky</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
+    <style>
+        :root { --primary: #38bdf8; --bg: #0b121e; --card: rgba(30, 41, 59, 0.7); }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: white; margin: 0; overflow-x: hidden; position: relative; }
+        
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(56, 189, 248, 0.05) 0%, transparent 20%);
+            z-index: -1;
+        }
+        .bg-shapes {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.15;
+            background: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+            pointer-events: none;
+        }
+        
+        .am-signature { position: absolute; top: 20px; left: 20px; font-weight: bold; color: var(--primary); opacity: 0.5; font-size: 18px; letter-spacing: 2px; }
+
+        #home-page { padding: 40px 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .app-header { text-align: center; margin-bottom: 30px; }
+        .app-title { font-size: 50px; color: var(--primary); margin: 0; text-shadow: 0 0 20px rgba(56, 189, 248, 0.4); font-weight: 800; }
+        .prof-name { font-size: 20px; color: #94a3b8; margin-top: 5px; font-style: italic; }
+
+        .search-container { width: 100%; max-width: 500px; margin-bottom: 30px; display: flex; gap: 8px; z-index: 10; }
+        .search-input { flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: white; outline: none; }
+        .search-btn { padding: 0 20px; border-radius: 8px; border: none; background: #10b981; color: white; cursor: pointer; font-weight: bold; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; width: 100%; max-width: 1000px; }
+        .mol-card { background: var(--card); padding: 25px; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.3s; border: 1px solid #1e293b; backdrop-filter: blur(5px); }
+        .mol-card:hover { border-color: var(--primary); transform: translateY(-5px); }
+        .mol-emoji { font-size: 40px; display: block; margin-bottom: 10px; }
+
+        #view-page { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: #000; display: none; z-index: 1000; }
+        
+        .atom-tooltip {
+            position: absolute; background: rgba(15, 23, 42, 0.95); border: 1px solid var(--primary);
+            padding: 10px; border-radius: 8px; pointer-events: none; z-index: 3000;
+            display: none; box-shadow: 0 4px 15px rgba(0,0,0,0.5); font-size: 13px; color: white; min-width: 180px;
+        }
+
+        .controls-overlay { position: absolute; top: 15px; right: 15px; z-index: 2000; }
+        .back-btn { background: rgba(220, 38, 38, 0.9); color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+        .info-toggle-btn {
+            position: absolute; bottom: 60px; right: 60px; z-index: 2000;
+            background: #10b981; color: white; border: none; padding: 12px 24px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px;
+        }
+
+        .vsepr-info { 
+            position: absolute; bottom: 120px; right: 60px; width: 260px; 
+            background: rgba(15, 23, 42, 0.98); backdrop-filter: blur(15px); 
+            padding: 15px; border-radius: 12px; border: 2px solid var(--primary); 
+            z-index: 1999; display: none;
+        }
+        .vsepr-info h4 { margin: 0 0 8px 0; color: var(--primary); border-bottom: 1px solid #334155; padding-bottom: 5px; }
+        .label { color: #94a3b8; font-weight: bold; display: block; font-size: 11px; }
+        .value { display: block; margin-bottom: 6px; font-size: 14px; }
+
+        #container3d { width: 100%; height: 100%; z-index: 1; }
+    </style>
+</head>
+<body>
+
+<div class="am-signature">A.M</div>
+<div id="tooltip" class="atom-tooltip"></div>
+
+<div id="home-page">
+    <div class="app-header">
+        <h1 class="app-title">G6 Stereo</h1>
+        <div class="prof-name">Prof. Ahmed Eltaher Mekky</div>
+    </div>
+    <div class="search-container">
+        <input type="text" id="mainSearch" class="search-input" placeholder="Search by English name (e.g., Glucose)...">
+        <button class="search-btn" onclick="executeSearch()">Search 🔍</button>
+    </div>
+    <div class="grid" id="molGrid"></div>
+</div>
+
+<div id="view-page">
+    <div class="controls-overlay">
+        <button class="back-btn" onclick="closePage()">✕ Close</button>
+    </div>
+    <button class="info-toggle-btn" onclick="toggleInfo()">ℹ️ Show Info</button>
+    <div id="container3d" onmousedown="stopMoleculeSpin()" ontouchstart="stopMoleculeSpin()"></div>
+    <div id="vseprBox" class="vsepr-info">
+        <h4 id="m-name">اسم الجزيء</h4>
+        <div><span class="label">الصيغة / Formula:</span> <span id="m-formula" class="value"></span></div>
+        <div><span class="label">الشكل / VSEPR Shape:</span> <span id="m-shape" class="value" style="color: #fbbf24;"></span></div>
+        <div><span class="label">الزاوية / Bond Angle:</span> <span id="m-angle" class="value"></span></div>
+        <div id="m-desc" style="margin-top: 8px; color: #cbd5e1; font-size: 12px;"></div>
+    </div>
+</div>
+
+<script>
+    const molsData = [
+        {id: 'Methane', name: 'الميثان', emoji: '🧊', f: 'CH<sub>4</sub>', shape: 'Tetrahedral', angle: '109.5°', d: 'AX4 system.'},
+        {id: 'Water', name: 'الماء', emoji: '💧', f: 'H<sub>2</sub>O', shape: 'Bent', angle: '104.5°', d: 'AX2E2 system.'},
+        {id: 'Ammonia', name: 'الأمونيا', emoji: '☁️', f: 'NH<sub>3</sub>', shape: 'Trigonal Pyramidal', angle: '107.3°', d: 'AX3E1 system.'},
+        {id: 'Carbon dioxide', name: 'ثاني أكسيد الكربون', emoji: '💨', f: 'CO<sub>2</sub>', shape: 'Linear', angle: '180°', d: 'AX2 system.'},
+        {id: 'Benzene', name: 'البنزين', emoji: '🌀', f: 'C<sub>6</sub>H<sub>6</sub>', shape: 'Trigonal Planar', angle: '120°', d: 'sp2 Hybridization.'},
+        {id: 'Ethane', name: 'الإيثان', emoji: '⚡', f: 'C<sub>2</sub>H<sub>6</sub>', shape: 'Tetrahedral', angle: '109.5°', d: 'sp3 Hybridization.'}
+    ];
+
+    let viewer = null;
+    const tooltip = document.getElementById('tooltip');
+
+    window.onload = () => {
+        const grid = document.getElementById('molGrid');
+        molsData.forEach(m => {
+            const div = document.createElement('div');
+            div.className = 'mol-card';
+            div.innerHTML = `<span class="mol-emoji">${m.emoji}</span><h3>${m.name}</h3>`;
+            div.onclick = () => openMolecule(m);
+            grid.appendChild(div);
+        });
+    };
+
+    function openMolecule(molObj) {
+        document.getElementById('m-name').innerText = molObj.name;
+        document.getElementById('m-formula').innerHTML = molObj.f;
+        document.getElementById('m-shape').innerText = molObj.shape;
+        document.getElementById('m-angle').innerText = molObj.angle;
+        document.getElementById('m-desc').innerText = molObj.d;
+        document.getElementById('vseprBox').style.display = 'none';
+        document.getElementById('view-page').style.display = 'block';
+
+        if (!viewer) {
+            viewer = $3Dmol.createViewer("container3d", {backgroundColor: "black"});
+        }
+        
+        fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(molObj.id)}/record/SDF/?record_type=3d`)
+            .then(res => res.text())
+            .then(data => {
+                viewer.clear();
+                let model = viewer.addModel(data, "sdf");
+                viewer.setStyle({}, {sphere:{radius:0.4, colorscheme:'Jmol'}, stick:{radius:0.15, colorscheme:'Jmol'}});
+                
+                model.setHoverable({}, true, function(atom, viewer, event) {
+                    // تحليل كيميائي ديناميكي لكل ذرة
+                    let bonds = atom.bonds ? atom.bonds.length : 0;
+                    let vShape = "Peripheral";
+                    let vAngle = "N/A";
+                    let vStereo = "Achiral";
+
+                    if (atom.elem === 'C') {
+                        if (bonds === 4) { vShape = "Tetrahedral (sp3)"; vAngle = "109.5°"; vStereo = "Potential Chiral Center (R/S)"; }
+                        else if (bonds === 3) { vShape = "Trigonal Planar (sp2)"; vAngle = "120°"; }
+                        else if (bonds === 2) { vShape = "Linear (sp)"; vAngle = "180°"; }
+                    } else if (atom.elem === 'O') {
+                        if (bonds === 2) { vShape = "Bent"; vAngle = "104.5°"; }
+                    } else if (atom.elem === 'N') {
+                        if (bonds === 3) { vShape = "Trigonal Pyramidal"; vAngle = "107.3°"; }
+                    }
+
+                    tooltip.style.display = 'block';
+                    tooltip.style.left = (event.clientX + 15) + 'px';
+                    tooltip.style.top = (event.clientY + 15) + 'px';
+                    tooltip.innerHTML = `
+                        <b style="color:#38bdf8">Atom: ${atom.elem}</b><hr style="border-top:1px solid #334155; margin:5px 0;">
+                        Shape: ${vShape}<br>
+                        Angle: ${vAngle}<br>
+                        Stereo: ${vStereo}
+                    `;
+                    
+                    // تحديث الصندوق الكبير إذا كان البحث خارجياً
+                    if (molObj.angle === "N/A" || molObj.shape === "Model View") {
+                        document.getElementById('m-shape').innerText = "Hybridized (" + vShape + ")";
+                        document.getElementById('m-angle').innerText = vAngle;
+                    }
+                }, function() {
+                    tooltip.style.display = 'none';
+                });
+
+                viewer.zoomTo();
+                viewer.render();
+                viewer.spin("y", 1);
+            });
+    }
+
+    function toggleInfo() {
+        const box = document.getElementById('vseprBox');
+        box.style.display = (box.style.display === 'none' || box.style.display === '') ? 'block' : 'none';
+    }
+
+    function stopMoleculeSpin() { if (viewer) viewer.spin(false); }
+    function closePage() { 
+        document.getElementById('view-page').style.display = 'none'; 
+        tooltip.style.display = 'none';
+        if(viewer) viewer.spin(false); 
+    }
+
+    function executeSearch() {
+        let q = document.getElementById('mainSearch').value.trim();
+        if(!q) return;
+        const local = molsData.find(m => m.id.toLowerCase() === q.toLowerCase());
+        if (local) openMolecule(local);
+        else {
+            fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(q)}/property/MolecularFormula,Title/JSON`)
+            .then(r => r.json()).then(json => {
+                const prop = json.PropertyTable.Properties[0];
+                openMolecule({ 
+                    id: prop.Title, name: prop.Title, f: prop.MolecularFormula, 
+                    shape: "Model View", angle: "N/A", d: "Dynamic VSEPR Analysis." 
+                });
+            }).catch(() => alert("Not found."));
+        }
+    }
+</script>
+</body>
+</html>
